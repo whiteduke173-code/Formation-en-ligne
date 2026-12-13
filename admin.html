@@ -1,0 +1,28 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administration</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="w"><h1>Administration</h1></div></header><main class="w">
+<form id="lg" class="c" style="max-width:380px;margin-top:2rem"><label for="mdp">Mot de passe</label><input id="mdp" type="password" required><p class="e" id="le"></p><button>Se connecter</button></form>
+<div id="ad" hidden><h2>Nouvelle formation</h2><form id="nf" class="c"><label>Titre<input id="ti" required></label>
+<label>Description<textarea id="de" rows="2"></textarea></label><label>Prix (FCFA)<input id="pr" type="number" min="100" required></label><button>Créer la formation</button></form>
+<h2>Formations</h2><div id="fl"></div><h2>Commandes</h2><div style="overflow-x:auto"><table id="od"></table></div></div></main>
+<script>
+let T=sessionStorage.getItem('adm');const $=i=>document.getElementById(i),H=()=>({'x-admin':T,'Content-Type':'application/json'});
+const api=(u,o={})=>fetch('/api/admin/'+u,{...o,headers:o.body instanceof FormData?{'x-admin':T}:H()});
+$('lg').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mdp:$('mdp').value})});
+const j=await r.json();if(j.token){T=j.token;sessionStorage.setItem('adm',T);init()}else $('le').textContent=j.erreur};
+async function init(){const r=await api('donnees');if(!r.ok){sessionStorage.removeItem('adm');return}
+const d=await r.json();$('lg').hidden=true;$('ad').hidden=false;$('fl').innerHTML='';
+d.formations.forEach(f=>{const c=document.createElement('div');c.className='c';c.style.marginBottom='1rem';
+c.innerHTML=`<h3></h3><p class="m">${f.prix.toLocaleString('fr-FR')} FCFA</p><div class="fs"></div>
+<input type="file" multiple><div><button class="u">Ajouter les fichiers</button> <button class="d x">Supprimer la formation</button></div>`;
+c.querySelector('h3').textContent=f.titre;
+f.fichiers.forEach(x=>{const r=document.createElement('div');r.className='f';r.innerHTML='<span></span><button class="s d">Retirer</button>';
+r.firstChild.textContent=x.nom;r.lastChild.onclick=async()=>{await api(`formations/${f.id}/fichiers/${x.id}`,{method:'DELETE'});init()};c.querySelector('.fs').append(r)});
+c.querySelector('.u').onclick=async()=>{const fl=c.querySelector('input').files;if(!fl.length)return;const fd=new FormData();[...fl].forEach(x=>fd.append('fichiers',x));
+const b=c.querySelector('.u');b.textContent='Envoi…';b.disabled=true;await api(`formations/${f.id}/fichiers`,{method:'POST',body:fd});init()};
+c.querySelector('.x').onclick=async()=>{if(confirm('Supprimer cette formation et ses fichiers ?')){await api('formations/'+f.id,{method:'DELETE'});init()}};$('fl').append(c)});
+$('od').innerHTML='<tr><th>Date</th><th>Client</th><th>Contact</th><th>Formation</th><th>Statut</th></tr>'+d.orders.slice().reverse().map(o=>`<tr><td>${o.date.slice(0,10)}</td><td>${esc(o.nom)}</td><td>${esc(o.contact)}</td><td>${esc(o.titre)}</td><td>${o.statut}</td></tr>`).join('')}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('nf').onsubmit=async e=>{e.preventDefault();await api('formations',{method:'POST',body:JSON.stringify({titre:$('ti').value,description:$('de').value,prix:$('pr').value})});e.target.reset();init()};
+if(T)init();
+</script></body></html>

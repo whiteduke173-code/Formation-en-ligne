@@ -1,0 +1,24 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formations en ligne</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="w"><h1>Apprenez. Écoutez. Avancez.</h1>
+<p>Des formations en audio, PDF et Word, accessibles depuis votre téléphone, où que vous soyez. Vous payez, l'accès s'ouvre aussitôt.</p>
+<div class="pay"><span>T-Money</span><span>Flooz</span><span>Carte bancaire</span></div></div></header>
+<main class="w"><h2>Nos formations</h2><div id="liste" class="grid"><p class="m">Chargement…</p></div>
+<h2>Vous avez déjà payé ?</h2><form id="code" class="c" style="max-width:420px">
+<label for="cd">Votre code d'accès</label><input id="cd" required><button>Ouvrir mes fichiers</button></form></main>
+<dialog id="dlg"><form id="frm"><h3 id="dt" style="margin-top:0"></h3>
+<label for="nom">Nom complet</label><input id="nom" required>
+<label for="ct">Email ou téléphone</label><input id="ct" required>
+<p class="e" id="err"></p><button id="go">Payer maintenant</button> <button type="button" class="s" onclick="dlg.close()">Annuler</button></form></dialog>
+<script>
+let sel;const $=i=>document.getElementById(i),fm=n=>n.toLocaleString('fr-FR')+' FCFA';
+fetch('/api/formations').then(r=>r.json()).then(l=>{$('liste').innerHTML=l.length?'':'<p class="m">Aucune formation pour le moment.</p>';
+l.forEach(f=>{const c=document.createElement('div');c.className='c';
+c.innerHTML=`<h3></h3><p></p><p class="m">${f.nb} fichier(s)</p><div class="px">${fm(f.prix)}</div><button>Acheter</button>`;
+c.querySelector('h3').textContent=f.titre;c.querySelector('p').textContent=f.description;
+c.querySelector('button').onclick=()=>{sel=f;$('dt').textContent=f.titre+' — '+fm(f.prix);$('err').textContent='';dlg.showModal()};$('liste').append(c)})});
+$('frm').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;$('err').textContent='';
+const r=await fetch('/api/commande',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({formationId:sel.id,nom:$('nom').value,contact:$('ct').value})});
+const j=await r.json();if(j.url){localStorage.setItem('code',j.code);location=j.url}else{$('err').textContent=j.erreur||'Erreur';$('go').disabled=false}};
+$('code').onsubmit=e=>{e.preventDefault();location='/acces.html?code='+encodeURIComponent($('cd').value.trim())};
+</script></body></html>

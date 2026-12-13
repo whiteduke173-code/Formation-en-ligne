@@ -1,0 +1,17 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mes fichiers</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="w"><h1 id="t">Mes fichiers</h1><p><a href="/" style="color:#fff">← Retour aux formations</a></p></div></header>
+<main class="w"><div id="m"></div></main>
+<script>
+const code=new URLSearchParams(location.search).get('code'),$=i=>document.getElementById(i),isA=n=>/\.(mp3|wav|m4a|ogg|aac)$/i.test(n);
+async function maj(){const r=await fetch('/api/acces/'+encodeURIComponent(code));
+if(!r.ok){$('m').innerHTML='<p class="e">Code inconnu. Vérifiez-le et réessayez.</p>';return}
+const j=await r.json();$('t').textContent=j.titre;
+if(j.statut!=='paye'){$('m').innerHTML='<h2>Paiement en cours de vérification…</h2><p class="m">Cette page se met à jour toute seule. Si vous avez payé, patientez quelques secondes.</p>';setTimeout(maj,4000);return}
+$('m').innerHTML='<h2>Paiement confirmé</h2><p>Gardez ce code pour revenir plus tard : <strong>'+code+'</strong></p>';
+j.fichiers.forEach(f=>{const u=`/api/acces/${code}/fichier/${f.id}`,d=document.createElement('div');d.className='f';
+d.innerHTML=`<span></span>${isA(f.nom)?`<audio controls preload="none" src="${u}"></audio>`:''}<a class="btn s" href="${u}?dl=1">Télécharger</a>`;
+d.querySelector('span').textContent=f.nom;$('m').append(d)});
+if(!j.fichiers.length)$('m').insertAdjacentHTML('beforeend','<p class="m">Les fichiers arrivent bientôt.</p>')}
+code?maj():$('m').innerHTML='<p class="e">Aucun code fourni.</p>';
+</script></body></html>
